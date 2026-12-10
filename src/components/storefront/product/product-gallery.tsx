@@ -51,17 +51,30 @@ function getDesktopTileClass(imageCount: number, index: number) {
     : "aspect-[4/5] min-h-[332px]";
 }
 
+// En escritorio la galería mide máx. 760px (columna izquierda con lg:max-w-[760px]).
+// Cada layout (carrusel móvil / grilla de escritorio) está siempre en el DOM y solo se
+// oculta con CSS; con `1px` el layout oculto pide la variante más chica (~16px) en lugar
+// de descargar —y precargar con prioridad— imágenes que nadie ve.
+const MOBILE_SLIDE_SIZES = "(min-width: 1024px) 1px, 100vw";
+const DESKTOP_TILE_SIZES = {
+  single: { base: "(max-width: 1023px) 1px, 760px", zoom: "1520px" },
+  half: { base: "(max-width: 1023px) 1px, 380px", zoom: "760px" },
+} as const;
+
 function ProductGalleryFrame({
   image,
   alt,
   priority = false,
   sizes,
+  zoomSizes,
   zoomEnabled,
 }: {
   image: string;
   alt: string;
   priority?: boolean;
   sizes: string;
+  /** Ancho de la capa ampliada del zoom (~2× el tile) para que no se vea borrosa. */
+  zoomSizes?: string;
   zoomEnabled: boolean;
 }) {
   const media = (
@@ -71,6 +84,7 @@ function ProductGalleryFrame({
         alt={alt}
         fill
         priority={priority}
+        fetchPriority={priority ? "high" : undefined}
         sizes={sizes}
         className="object-contain"
       />
@@ -81,8 +95,19 @@ function ProductGalleryFrame({
     return media;
   }
 
+  // La versión en alta resolución solo se descarga al activar el zoom (hover). Debajo
+  // va la misma imagen ya cacheada para que la lupa nunca se vea vacía mientras carga.
+  const zoomMedia = (
+    <div className="relative h-full w-full overflow-hidden bg-[#f6f7f2]">
+      <Image src={image} alt="" fill sizes={sizes} className="object-contain" />
+      {zoomSizes ? (
+        <Image src={image} alt="" fill sizes={zoomSizes} className="object-contain" />
+      ) : null}
+    </div>
+  );
+
   return (
-    <Lens lensSize={220} zoomFactor={1.9}>
+    <Lens lensSize={220} zoomFactor={1.9} zoomContent={zoomMedia}>
       {media}
     </Lens>
   );
@@ -164,6 +189,8 @@ export function ProductGallery({ product }: { product: Product }) {
     ? images
     : images.slice(0, DESKTOP_PREVIEW_LIMIT);
   const hiddenImagesCount = images.length - previewImages.length;
+  const desktopTileSizes =
+    previewImages.length === 1 ? DESKTOP_TILE_SIZES.single : DESKTOP_TILE_SIZES.half;
   const activeMobileImage = images[mobileIndex] ?? images[0];
   const currentLightboxIndex = lightboxIndex ?? 0;
 
@@ -190,7 +217,7 @@ export function ProductGallery({ product }: { product: Product }) {
                         image={image}
                         alt={`${product.name} imagen ${index + 1}`}
                         priority={index === 0}
-                        sizes="100vw"
+                        sizes={MOBILE_SLIDE_SIZES}
                         zoomEnabled={false}
                       />
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-[rgb(17_23_21_/_0.6)] via-[rgb(17_23_21_/_0.18)] to-transparent px-5 py-4 text-white">
@@ -266,7 +293,8 @@ export function ProductGallery({ product }: { product: Product }) {
                   image={image}
                   alt={`${product.name} imagen ${index + 1}`}
                   priority={index < 2}
-                  sizes="(max-width: 1279px) 50vw, 36vw"
+                  sizes={desktopTileSizes.base}
+                  zoomSizes={desktopTileSizes.zoom}
                   zoomEnabled={canHoverZoom}
                 />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-[rgb(17_23_21_/_0.5)] via-[rgb(17_23_21_/_0.14)] to-transparent px-5 py-5 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">

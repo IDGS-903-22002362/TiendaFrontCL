@@ -1,16 +1,24 @@
+import type { StaticImageData } from "next/image";
+// Imports estáticos: Next les pone hash de contenido (caché inmutable) y genera en el
+// build el placeholder borroso que se ve mientras llega la foto optimizada.
+import gatoImage from "../../../../public/home/gato.jpeg";
+import zamImage from "../../../../public/home/zam.jpeg";
+import pauImage from "../../../../public/home/pau.jpeg";
+import patoImage from "../../../../public/home/pato.jpeg";
+
 export type HomeEditorialGridTile = {
   id: string;
   eyebrow: string;
   title: string;
   href: string;
   ctaLabel: string;
-  imageSrc: string;
+  imageSrc: StaticImageData;
   imageAlt: string;
 };
 
 /**
- * Swap `imageSrc` per tile when final creative is ready.
- * All URLs use images.unsplash.com (already allowed in next.config.ts).
+ * Para cambiar la foto de un tile: reemplaza el archivo en public/home/ (o importa otro)
+ * y actualiza `imageSrc`.
  */
 export const HOME_EDITORIAL_GRID_TILES: HomeEditorialGridTile[] = [
   {
@@ -19,7 +27,7 @@ export const HOME_EDITORIAL_GRID_TILES: HomeEditorialGridTile[] = [
     title: "Ofertas",
     href: "/products?onlyOffers=true",
     ctaLabel: "Comprar",
-    imageSrc: "/home/gato.jpeg",
+    imageSrc: gatoImage,
     imageAlt: "Producto Club León en oferta",
   },
   {
@@ -28,7 +36,7 @@ export const HOME_EDITORIAL_GRID_TILES: HomeEditorialGridTile[] = [
     title: "Populares",
     href: "/products?sort=populares",
     ctaLabel: "Ver más",
-    imageSrc: "/home/zam.jpeg",
+    imageSrc: zamImage,
     imageAlt: "Playera Club León popular",
   },
   {
@@ -37,7 +45,7 @@ export const HOME_EDITORIAL_GRID_TILES: HomeEditorialGridTile[] = [
     title: "Más comprados",
     href: "/products?sort=mas_comprados",
     ctaLabel: "Ver más",
-    imageSrc: "/home/pau.jpeg",
+    imageSrc: pauImage,
     imageAlt: "Producto Club León más comprado",
   },
   {
@@ -46,7 +54,7 @@ export const HOME_EDITORIAL_GRID_TILES: HomeEditorialGridTile[] = [
     title: "Novedades",
     href: "/products?sort=recientes",
     ctaLabel: "Ver más",
-    imageSrc: "/home/pato.jpeg",
+    imageSrc: patoImage,
     imageAlt: "Nueva colección Club León",
   },
 ];

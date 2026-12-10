@@ -8,6 +8,9 @@ export function Logo({ className }: { className?: string }) {
       alt="Tienda Oficial del Club León La Guarida del León"
       width={1365}
       height={1024}
+      // Se muestra a máx. 120px de ancho (header en escritorio; footer ~64px). Sin
+      // `sizes`, el ancho declarado hacía que se pidiera la variante de 1920–2048px.
+      sizes="120px"
       className={cn(className)}
     />
   );

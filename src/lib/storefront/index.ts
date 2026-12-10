@@ -396,7 +396,7 @@ export function getHeroProduct(products: Product[]) {
 export const JERSEYS_CATALOG_HREF = "/products?q=jersey";
 
 /** Clave fija del producto en la sección "Colección destacada" de la home. */
-export const HOME_FEATURED_COLLECTION_CLAVE = "CHA 428";
+export const HOME_FEATURED_COLLECTION_CLAVE = "CHA 449";
 
 function normalizeProductClave(clave: string) {
   return normalizeStorefrontText(clave).replace(/\s+/g, "");

@@ -942,11 +942,14 @@ export function CartDrawer({
                           className="block group"
                           onClick={() => setIsDrawerOpen(false)}
                         >
-                          <div className="aspect-square overflow-hidden bg-[rgb(247_247_244)]">
-                            <img
+                          <div className="relative aspect-square overflow-hidden bg-[rgb(247_247_244)]">
+                            <Image
                               src={product.image || "/placeholder.svg"}
                               alt={product.name}
-                              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                              fill
+                              // Columna de sugerencias de 180px (con padding ~140px).
+                              sizes="140px"
+                              className="object-cover transition duration-300 group-hover:scale-105"
                             />
                           </div>
 
@@ -1094,6 +1097,7 @@ export function CartDrawer({
                                   src={item.image}
                                   alt=""
                                   fill
+                                  sizes="96px"
                                   className="object-cover transition duration-300 group-hover:scale-105"
                                 />
                               </Link>

@@ -16,6 +16,7 @@ function EditorialGridTile({ tile }: { tile: HomeEditorialGridTile }) {
         src={tile.imageSrc}
         alt={tile.imageAlt}
         fill
+        placeholder="blur"
         sizes="(max-width: 640px) 100vw, 50vw"
         className="object-cover object-center transition-[transform,filter] duration-700 ease-out group-hover:scale-[1.03] group-hover:brightness-[1.06]"
       />

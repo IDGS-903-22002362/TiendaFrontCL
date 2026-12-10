@@ -19,6 +19,8 @@ type ProductCardProps = {
   product: Product;
   pricingOferta?: ProductOfferPricing | null;
   trackingSurface?: "home" | "producto" | "carrito" | "cuenta" | "checkout";
+  /** Primera fila visible al cargar: precarga la foto con prioridad alta. */
+  priority?: boolean;
 };
 
 function getCatalogBadge(product: Product) {
@@ -45,6 +47,7 @@ export function ProductCard({
   product,
   pricingOferta,
   trackingSurface = "producto",
+  priority = false,
 }: ProductCardProps) {
   const estaAgotado = isProductSoldOut(product);
 
@@ -110,6 +113,7 @@ export function ProductCard({
           <HoverImagePreview
             images={product.images}
             alt={product.name}
+            priority={priority}
             sizes="(max-width: 640px) 48vw, (max-width: 1024px) 34vw, (max-width: 1440px) 25vw, 20vw"
             className={cn(
               "aspect-square transition-opacity duration-300",

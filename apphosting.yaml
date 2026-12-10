@@ -7,6 +7,9 @@
 
 runConfig:
   maxInstances: 5
+  # 1 GiB (default 512 MiB): además del SSR, cada instancia redimensiona las imágenes
+  # de next/image con sharp la primera vez que se pide cada tamaño (luego las sirve el CDN).
+  memoryMiB: 1024
 
 env:
   - variable: NEXT_PUBLIC_API_BASE_URL

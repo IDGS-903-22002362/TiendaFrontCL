@@ -3,6 +3,7 @@ import {
   buildHomeDestacadosRailProducts,
   HOME_DESTACADOS_RAIL_LIMIT,
 } from "@/lib/api/home-sections";
+import { bannersAdminApi } from "@/lib/api/banners";
 import { lineasApi } from "@/lib/api/lineas";
 import {
   DESTACADOS_CATALOG_FETCH_LIMIT,
@@ -20,6 +21,7 @@ import {
 import { CategoryGrid } from "@/components/storefront/home/category-grid";
 import { EditorialSplit } from "@/components/storefront/home/editorial-split";
 import { HeroEditorial } from "@/components/storefront/home/hero-editorial";
+import { buildHeroSlides } from "@/components/storefront/home/hero-banner-slides";
 import { HomeDynamicRails } from "@/components/storefront/home/home-dynamic-rails";
 import { HomeEditorialGrid } from "@/components/storefront/home/home-editorial-grid";
 import { ProductRail } from "@/components/storefront/home/product-rail";
@@ -47,11 +49,16 @@ function dedupeProducts(products: Array<Product | null | undefined>) {
 }
 
 export default async function Home() {
-  const [products, lineas, featuredFromAnalytics] = await Promise.all([
+  const [products, lineas, featuredFromAnalytics, activeBanners] = await Promise.all([
     fetchProducts(),
     lineasApi.getAll({ fresh: true }),
     fetchDestacadosProducts(DESTACADOS_CATALOG_FETCH_LIMIT),
+    // Banners del hero en el servidor: la primera imagen sale precargada en el HTML en vez
+    // de esperar a hidratar + App Check + otra petición desde el navegador. Si falla,
+    // `null` deja que el hero los pida desde el cliente como antes.
+    bannersAdminApi.getActive().catch(() => null),
   ]);
+  const heroSlides = activeBanners ? buildHeroSlides(activeBanners) : null;
 
   const heroProduct = getHeroProduct(products);
 
@@ -71,7 +78,7 @@ export default async function Home() {
   const destacadosProducts = dedupeProducts(featuredFromAnalytics);
   const homeLineaCards = getHomeLineaCards(lineas, products);
 
-  // Colección destacada: producto fijado por clave (Jersey Leon Visita). Fallback a lógica dinámica.
+  // Colección destacada: producto fijado por clave (Jersey León Colección Vintage). Fallback a lógica dinámica.
   const pinnedCollectionProduct = getHomeFeaturedCollectionProduct(products);
   const customizableProduct =
     destacadosProducts.find(isPersonalizableProduct) ||
@@ -108,7 +115,7 @@ export default async function Home() {
 
   return (
     <div className="pb-10 md:pb-16">
-      <HeroEditorial />
+      <HeroEditorial initialSlides={heroSlides} />
 
       <div className="home-container-compact">
         <EditorialSplit

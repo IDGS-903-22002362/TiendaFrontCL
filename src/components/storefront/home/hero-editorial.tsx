@@ -1,339 +1,102 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { bannersAdminApi } from "@/lib/api/banners";
-import { Banner, BannerContentConfig } from "@/lib/ai/types";
 import { useIsFromMobileApp } from "@/hooks/use-from-mobile-app";
-import type { Product } from "@/lib/types";
+import { useIsClientMount } from "@/hooks/use-is-client-mount";
+import {
+  buildHeroSlides,
+  IMAGE_AUTOPLAY_FALLBACK_MS,
+  type HeroSlide,
+} from "./hero-banner-slides";
 
-/**
- * Genera URL dinámica basada en contentConfig del banner
- * Mapea tipos de contenido a parámetros de query para /products
- * Si es un solo producto, redirije directamente a /products/[productId]
- */
-function generateProductsUrlFromBannerConfig(
-  config: BannerContentConfig,
-  activeProducts: Product[] = [],
-): string {
-  const configRecord = config as unknown as Record<string, unknown>;
+/** Poster del video vía optimizador (WebP ~1920px) en lugar del PNG original de varios MB. */
+function getOptimizedPosterSrc(src?: string): string | undefined {
+  if (!src) return undefined;
 
-  const getStringValue = (keys: string[]): string => {
-    for (const key of keys) {
-      const value = configRecord[key];
-
-      if (typeof value === "string" && value.trim()) {
-        return value.trim();
-      }
-
-      if (typeof value === "number" && Number.isFinite(value)) {
-        return String(value);
-      }
-    }
-
-    return "";
-  };
-
-  const getStringArrayValue = (keys: string[]): string[] => {
-    for (const key of keys) {
-      const value = configRecord[key];
-
-      if (Array.isArray(value)) {
-        return value
-          .map((item) => String(item).trim())
-          .filter(Boolean);
-      }
-
-      if (typeof value === "string" && value.trim()) {
-        return value
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean);
-      }
-    }
-
-    return [];
-  };
-    const getStringValueFromProducts = (keys: string[]): string => {
-    for (const product of activeProducts) {
-      const productRecord = product as unknown as Record<string, unknown>;
-
-      for (const key of keys) {
-        const value = productRecord[key];
-
-        if (typeof value === "string" && value.trim()) {
-          return value.trim();
-        }
-
-        if (typeof value === "number" && Number.isFinite(value)) {
-          return String(value);
-        }
-      }
-    }
-
-    return "";
-  };
-
-  const ofertaId = getStringValue(["ofertaId", "idOferta"]);
-
-  const productIds = [
-    ...getStringArrayValue(["productIds", "productoIds", "productosIds"]),
-    getStringValue(["productId", "productoId"]),
-  ].filter(Boolean);
-
-  const categoryIds = [
-    ...getStringArrayValue(["categoryIds", "categoriaIds", "categoriasIds"]),
-    getStringValue(["categoryId", "categoriaId"]),
-  ].filter(Boolean);
-
-  const lineIds = [
-    ...getStringArrayValue(["lineIds", "lineaIds", "lineasIds"]),
-    getStringValue(["lineId", "lineaId"]),
-  ].filter(Boolean);
-
-  const tallaIds = [
-    ...getStringArrayValue(["sizeIds", "tallaIds", "tallasIds"]),
-    getStringValue(["sizeId", "tallaId"]),
-  ].filter(Boolean);
-
-    const inferredCategoryFromProducts = getStringValueFromProducts([
-    "categoryId",
-    "categoriaId",
-    "categorySlug",
-    "categoriaSlug",
-    "category",
-    "categoria",
-  ]);
-
-  const inferredLineFromProducts = getStringValueFromProducts([
-    "lineId",
-    "lineaId",
-    "lineSlug",
-    "lineaSlug",
-    "line",
-    "linea",
-  ]);
-
-  const inferredTallaFromProducts = getStringValueFromProducts([
-    "tallaId",
-    "sizeId",
-    "talla",
-    "size",
-  ]);
-
-  const hasOfferContext = config.type === "oferta" || Boolean(ofertaId);
-
-  // Si es un solo producto normal, ir directamente al detalle
-  if (
-    !hasOfferContext &&
-    config.type === "productos" &&
-    productIds.length === 1
-  ) {
-    return `/products/${productIds[0]}`;
+  try {
+    return getImageProps({ src, alt: "", width: 960, height: 540 }).props.src;
+  } catch {
+    return src;
   }
-
-  const params = new URLSearchParams();
-
-  // Si es una oferta, siempre mantener el contexto de ofertas
-  if (hasOfferContext) {
-    params.set("tag", "sale");
-    params.set("onlyOffers", "true");
-    params.set("onlyAvailable", "false");
-
-    if (ofertaId) {
-      params.set("ofertaId", ofertaId);
-    }
-  }
-
-  switch (config.type) {
-    case "categoria":
-      if (categoryIds.length > 0) {
-        params.set("category", categoryIds[0]);
-      }
-      break;
-
-    case "linea":
-      if (lineIds.length > 0) {
-        params.set("line", lineIds[0]);
-      }
-      break;
-
-    case "talla":
-      if (tallaIds.length > 0) {
-        params.set("talla", tallaIds[0]);
-      }
-      break;
-
-    case "productos":
-      if (productIds.length === 1) {
-        return `/products/${productIds[0]}`;
-      }
-
-      if (productIds.length > 1) {
-        params.set("ids", productIds.join(","));
-      }
-      break;
-
-    case "novedades":
-      params.set("sort", "newest");
-      break;
-
-    case "mas_vendidos":
-      params.set("sort", "featured");
-      break;
-
-    case "oferta":
-      break;
-
-    default:
-      break;
-  }
-
-  // Si el banner viene de una oferta seleccionada, también respetar su alcance
-  // Ejemplo: oferta de Chamarras => /products?tag=sale&onlyOffers=true&category=...
-  if (hasOfferContext) {
-        if (!params.has("category")) {
-      if (categoryIds.length > 0) {
-        params.set("category", categoryIds[0]);
-      } else if (inferredCategoryFromProducts) {
-        params.set("category", inferredCategoryFromProducts);
-      }
-    }
-
-    if (!params.has("line")) {
-      if (lineIds.length > 0) {
-        params.set("line", lineIds[0]);
-      } else if (inferredLineFromProducts) {
-        params.set("line", inferredLineFromProducts);
-      }
-    }
-
-    if (!params.has("talla")) {
-      if (tallaIds.length > 0) {
-        params.set("talla", tallaIds[0]);
-      } else if (inferredTallaFromProducts) {
-        params.set("talla", inferredTallaFromProducts);
-      }
-    }
-
-    if (!params.has("ids") && productIds.length > 1) {
-      params.set("ids", productIds.join(","));
-    }
-  }
-
-  if (config.limit && config.limit > 0) {
-    params.set("limit", config.limit.toString());
-  }
-
-  const queryString = params.toString();
-  return queryString ? `/products?${queryString}` : "/products";
 }
 
-const IMAGE_AUTOPLAY_FALLBACK_MS = 5000;
+function HeroSlideImage({
+  src,
+  alt,
+  isFirst,
+}: {
+  src: string;
+  alt: string;
+  isFirst: boolean;
+}) {
+  // Solo se anima la entrada si la imagen se monta tras hidratar (siguientes slides o
+  // banners pedidos desde el cliente); la del HTML del servidor se pinta en cuanto llega.
+  const fadeIn = useIsClientMount();
+  const [loaded, setLoaded] = useState(false);
 
-type HeroSlide = {
-  id: string;
-  type: "video" | "image";
-  src: string;               // URL del video o imagen
-  title: string;
-  subtitle: string;
-  ctaText: string;
-  ctaLink: string;
-  secondaryCtaText: string;
-  secondaryCtaLink: string;
-  poster?: string;           // solo para video (imagen de poster)
-  alt?: string;
-  autoPlayDurationMs?: number;
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      fill
+      // El primer slide es el LCP de la home: se precarga desde el <head> con prioridad alta
+      // (en Next 15 `priority` solo precarga; `fetchPriority` va explícito).
+      priority={isFirst}
+      fetchPriority={isFirst ? "high" : "low"}
+      sizes="100vw"
+      onLoad={() => setLoaded(true)}
+      className={cn(
+        "object-cover object-center",
+        fadeIn && "transition-opacity duration-700 ease-out",
+        fadeIn && !loaded && "opacity-0",
+      )}
+    />
+  );
+}
+
+type HeroEditorialProps = {
+  /**
+   * Slides armados en el servidor (la home los pide junto con los productos).
+   * Si no llegan (`null`), se piden desde el cliente como antes.
+   */
+  initialSlides?: HeroSlide[] | null;
 };
 
-// Función para mapear un banner individual (sin los productos)
-function mapBannerToSlide(
-  banner: Banner,
-  activeProducts: Product[] = [],
-): HeroSlide | null {
-    const isVideo = !!banner.videoUrl?.trim();
-  const src = isVideo ? banner.videoUrl! : banner.backgroundImage;
-
-  // Si no hay ni imagen ni video, no podemos mostrar el slide
-  if (!src) return null;
-
-  const buttons = banner.buttons ?? [];
-  const primary = buttons[0];
-  const secondary = buttons[1];
-
-  // Generar URL dinámica basada en contentConfig
-  // Si el botón no tiene URL custom, usar la generada desde contentConfig
-const generatedCtaLink = generateProductsUrlFromBannerConfig(
-  banner.contentConfig,
-  activeProducts,
-);
-
-const shouldUseGeneratedOfferLink =
-  banner.contentConfig.type === "oferta" || Boolean(banner.contentConfig.ofertaId);
-
-const ctaLink =
-  shouldUseGeneratedOfferLink
-    ? generatedCtaLink
-    : primary?.url && primary.url !== "/" && primary.url.trim()
-      ? primary.url
-      : generatedCtaLink;
-
-  const secondaryCtaLink = secondary?.url?.trim() || "";
-
-  return {
-    id: banner.id!,
-    type: isVideo ? "video" : "image",
-    src,
-    title: banner.title,
-    subtitle: banner.subtitle ?? "",
-    //Nombre del botón principal o texto por defecto si no se configura en gestión.
-    ctaText: primary?.text ?? "Ver más",
-    ctaLink,
-    secondaryCtaText: secondary?.text ?? "",
-    secondaryCtaLink,
-    poster: isVideo ? banner.backgroundImage : undefined,
-    alt: banner.title,
-    autoPlayDurationMs: isVideo ? undefined : IMAGE_AUTOPLAY_FALLBACK_MS,
-  };
-}
-
-export function HeroEditorial() {
+export function HeroEditorial({ initialSlides = null }: HeroEditorialProps) {
   const heroId = useId();
   const { isFromMobileApp } = useIsFromMobileApp();
   const heroMinHeightClass = isFromMobileApp
     ? "min-h-[min(58dvh,460px)]"
     : "min-h-[520px] sm:min-h-[600px] lg:min-h-[720px]";
-  const [slides, setSlides] = useState<HeroSlide[]>([]);
+  const hasInitialSlides = initialSlides !== null;
+  const [slides, setSlides] = useState<HeroSlide[]>(() => initialSlides ?? []);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!hasInitialSlides);
+  // Slides cuya imagen/video ya se montó. Antes se montaban todos y los 5 banners
+  // (2–4 MB cada uno) se descargaban a la vez aunque solo se ve uno.
+  const [mountedMediaIndexes, setMountedMediaIndexes] = useState<ReadonlySet<number>>(
+    () => new Set([0, 1]),
+  );
   const autoPlayTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  // Cargar banners activos desde la API
+  // Cargar banners activos desde la API (solo si el servidor no los mandó)
   useEffect(() => {
+    if (hasInitialSlides) return;
     let isMounted = true;
     setIsLoading(true);
     bannersAdminApi
       .getActive()
       .then((activeItems) => {
         if (!isMounted) return;
-        // activeItems es Array<{ banner: Banner; products: Product[] }>
-        const validSlides = activeItems
-          .map((item) => mapBannerToSlide(item.banner, item.products ?? []))
-          .filter((slide): slide is HeroSlide => slide !== null)
-          .sort((a, b) => {
-            // Encontrar el order original desde los banners (podría no estar en el slide)
-            // Buscamos en activeItems el banner correspondiente para obtener order
-            const orderA = activeItems.find(i => i.banner.id === a.id)?.banner.order ?? 999;
-            const orderB = activeItems.find(i => i.banner.id === b.id)?.banner.order ?? 999;
-            return orderA - orderB;
-          });
-        setSlides(validSlides);
+        setSlides(buildHeroSlides(activeItems));
         setActiveSlideIndex(0);
       })
       .catch((error) => {
@@ -346,7 +109,19 @@ export function HeroEditorial() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [hasInitialSlides]);
+
+  // Se monta el slide activo y el siguiente (precarga con prioridad baja); los que
+  // ya se mostraron se quedan montados para no parpadear al volver a ellos.
+  const nextSlideIndex = slides.length > 0 ? (activeSlideIndex + 1) % slides.length : 0;
+
+  useEffect(() => {
+    setMountedMediaIndexes((current) =>
+      current.has(activeSlideIndex) && current.has(nextSlideIndex)
+        ? current
+        : new Set([...current, activeSlideIndex, nextSlideIndex]),
+    );
+  }, [activeSlideIndex, nextSlideIndex]);
 
   // --- Lógica del carrusel (igual que antes, pero usando `slides`) ---
   const clearAutoPlay = useCallback(() => {
@@ -482,6 +257,8 @@ export function HeroEditorial() {
           {slides.map((slide, index) => {
             const isActive = index === activeSlideIndex;
             const slideId = `${heroId}-slide-${index}`;
+            const shouldRenderMedia =
+              isActive || index === nextSlideIndex || mountedMediaIndexes.has(index);
             return (
               <article
                 key={slide.id}
@@ -496,7 +273,7 @@ export function HeroEditorial() {
                 aria-hidden={!isActive}
               >
                 <div className="absolute inset-0">
-                  {slide.type === "video" ? (
+                  {!shouldRenderMedia ? null : slide.type === "video" ? (
                     <video
                       ref={videoRef}
                       className="h-full w-full object-cover object-center"
@@ -506,20 +283,17 @@ export function HeroEditorial() {
                       preload="auto"
                       controls={false}
                       loop={false}
-                      poster={slide.poster}
+                      poster={getOptimizedPosterSrc(slide.poster)}
                       onEnded={handleVideoEnded}
                       aria-label={slide.alt}
                     >
                       <source src={slide.src} type="video/mp4" />
                     </video>
                   ) : (
-                    <Image
+                    <HeroSlideImage
                       src={slide.src}
                       alt={slide.alt ?? slide.title}
-                      fill
-                      loading={index === 0 ? "eager" : "lazy"}
-                      sizes="100vw"
-                      className="object-cover object-center"
+                      isFirst={index === 0}
                     />
                   )}
                 </div>

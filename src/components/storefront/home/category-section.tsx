@@ -8,6 +8,7 @@ import type { Linea, Category } from "@/lib/types";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Search } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 function normalizeSearch(value: string): string {
@@ -93,12 +94,16 @@ export default function CategorySection() {
                         >
                             <div className="mb-3 flex aspect-square w-full items-center justify-center overflow-hidden rounded-[1.35rem] p-1.5 sm:rounded-[1.5rem] sm:p-2">
                                 {img ? (
-                                    <img
-                                        src={img}
-                                        alt={name}
-                                        className="h-full w-full rounded-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
-                                        loading="lazy"
-                                    />
+                                    <span className="relative block h-full w-full overflow-hidden rounded-full transition-transform duration-300 ease-out group-hover:scale-105">
+                                        <Image
+                                            src={img}
+                                            alt={name}
+                                            fill
+                                            // 3 columnas en móvil → 9 en xl (máx. ~160px por círculo).
+                                            sizes="(min-width: 1280px) 160px, (min-width: 1024px) 16vw, (min-width: 768px) 20vw, (min-width: 640px) 25vw, 33vw"
+                                            className="object-cover"
+                                        />
+                                    </span>
                                 ) : (
                                     <div className="flex h-16 w-16 items-center justify-center rounded-full border border-neutral-100 bg-neutral-50 text-[10px] tracking-wider text-neutral-400 sm:h-20 sm:w-20">
                                         N/A
