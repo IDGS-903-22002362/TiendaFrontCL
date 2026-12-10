@@ -5,6 +5,11 @@ import { AnimatePresence, motion } from "motion/react";
 
 interface LensProps {
   children: React.ReactNode;
+  /**
+   * Contenido de la capa ampliada. Por defecto se reutiliza `children`; pásalo para
+   * mostrar una imagen de mayor resolución solo cuando el zoom está activo.
+   */
+  zoomContent?: React.ReactNode;
   zoomFactor?: number;
   lensSize?: number;
   position?: {
@@ -19,6 +24,7 @@ interface LensProps {
 
 export const Lens: React.FC<LensProps> = ({
   children,
+  zoomContent,
   zoomFactor = 1.5,
   lensSize = 170,
   isStatic = false,
@@ -80,7 +86,7 @@ export const Lens: React.FC<LensProps> = ({
                 transformOrigin: `${position.x}px ${position.y}px`,
               }}
             >
-              {children}
+              {zoomContent ?? children}
             </div>
           </motion.div>
         </div>
@@ -114,7 +120,7 @@ export const Lens: React.FC<LensProps> = ({
                     transformOrigin: `${mousePosition.x}px ${mousePosition.y}px`,
                   }}
                 >
-                  {children}
+                  {zoomContent ?? children}
                 </div>
               </motion.div>
             </div>

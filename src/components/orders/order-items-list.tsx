@@ -46,6 +46,7 @@ function OrderItemRow({
             src={image}
             alt=""
             fill
+            sizes="64px"
             className={`object-cover transition duration-300 ${linkProducts ? "group-hover:scale-105" : ""}`}
           />
         ) : (

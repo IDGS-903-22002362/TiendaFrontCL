@@ -115,6 +115,20 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Firebase App Hosting desactiva la optimización de next/image salvo que se
+    // declare explícitamente `unoptimized: false`. Sin esto producción servía los
+    // PNG originales de Storage (hasta 3.7 MB por banner) en lugar de WebP redimensionado.
+    // https://firebase.google.com/docs/app-hosting/optimize-image-loading
+    unoptimized: false,
+    // WebP: ~90% menos peso que los PNG originales y codifica mucho más rápido que AVIF
+    // (importa en la primera petición de cada tamaño, antes de quedar en caché del CDN).
+    formats: ["image/webp"],
+    // Cada subida a Storage usa un nombre nuevo (`carpeta/<uuid>.ext`), así que una URL
+    // nunca cambia de contenido: la versión optimizada puede quedarse 31 días en el CDN
+    // y en el navegador. Con el default (60 s) mandaría el max-age de Storage (1 h).
+    minimumCacheTTL: 60 * 60 * 24 * 31,
+    // Sin 3840: el hero a pantalla completa en laptops 2x pedía imágenes 4K.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
     remotePatterns: [
       {
         protocol: "https",

@@ -155,6 +155,7 @@ export default function CartPage() {
                       src={item.image}
                       alt=""
                       fill
+                      sizes="(min-width: 768px) 144px, 100vw"
                       className="object-cover transition duration-300 group-hover:scale-105"
                     />
                   </Link>

@@ -16,6 +16,7 @@ import { trackProductClick } from "@/lib/analytics/product-events";
 type ProductCardMinimalProps = {
   product: Product;
   trackingSurface?: "home" | "producto" | "carrito" | "cuenta" | "checkout";
+  priority?: boolean;
 };
 
 function getHomeBadge(product: Product) {
@@ -35,6 +36,7 @@ function getHomeBadge(product: Product) {
 export function ProductCardMinimal({
   product,
   trackingSurface = "home",
+  priority = false,
 }: ProductCardMinimalProps) {
   const badge = getHomeBadge(product);
   const eyebrow = product.lineName || product.category;
@@ -71,6 +73,7 @@ export function ProductCardMinimal({
           <HoverImagePreview
             images={product.images}
             alt={product.name}
+            priority={priority}
             sizes="(max-width: 640px) 72vw, (max-width: 1024px) 42vw, (max-width: 1400px) 30vw, 24vw"
             className="aspect-square border border-black/12"
             imageClassName={cn("p-3 md:p-4", imagePosition)}

@@ -1,12 +1,16 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useIsClientMount } from "@/hooks/use-is-client-mount";
 import { cn } from "@/lib/utils";
 import type { StorefrontCategoryCard } from "@/lib/storefront/types";
 
-const CATEGORY_IMAGE_CLASS: Record<"featured" | "compact" | "wide", string> = {
+type CategoryImageVariant = "featured" | "compact" | "wide";
+
+const CATEGORY_IMAGE_CLASS: Record<CategoryImageVariant, string> = {
   featured:
     "absolute inset-0 z-0 h-full w-full object-cover object-[center_22%] transition-opacity duration-300",
   wide: "absolute inset-0 z-0 h-full w-full object-cover object-center transition-opacity duration-300",
@@ -14,64 +18,44 @@ const CATEGORY_IMAGE_CLASS: Record<"featured" | "compact" | "wide", string> = {
     "absolute inset-0 z-0 h-full w-full object-cover object-center transition-opacity duration-300",
 };
 
+// Ancho real de cada tarjeta en la grilla (xl: columna principal ~52% y la secundaria
+// dividida en 2), para que el optimizador mande el tamaño justo.
+const CATEGORY_IMAGE_SIZES: Record<CategoryImageVariant, string> = {
+  featured: "(min-width: 1280px) 52vw, 100vw",
+  wide: "(min-width: 1280px) 48vw, 100vw",
+  compact: "(min-width: 1280px) 24vw, (min-width: 640px) 50vw, 100vw",
+};
+
 function CategoryImage({
   src,
   alt,
-  lazy = true,
   variant,
 }: {
   src?: string | null;
   alt: string;
-  lazy?: boolean;
-  variant: "featured" | "compact" | "wide";
+  variant: CategoryImageVariant;
 }) {
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // Antes la imagen se precargaba con `new Image()` después de hidratar y no aparecía
+  // hasta terminar de bajar el PNG original. Ahora viene en el HTML, optimizada.
+  const fadeIn = useIsClientMount();
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
 
-  useEffect(() => {
-    if (!src) {
-      setLoaded(false);
-      setFailed(false);
-      return;
-    }
-
-    setLoaded(false);
-    setFailed(false);
-
-    let cancelled = false;
-    const preload = new window.Image();
-
-    preload.onload = () => {
-      if (!cancelled) {
-        setLoaded(true);
-      }
-    };
-
-    preload.onerror = () => {
-      if (!cancelled) {
-        setFailed(true);
-      }
-    };
-
-    preload.src = src;
-
-    return () => {
-      cancelled = true;
-    };
-  }, [src]);
-
-  if (!src || failed || !loaded) {
+  if (!src || status === "error") {
     return null;
   }
 
   return (
-    <img
-      key={src}
+    <Image
       src={src}
       alt={alt}
-      loading={lazy ? "lazy" : "eager"}
-      decoding="async"
-      className={cn(CATEGORY_IMAGE_CLASS[variant], "opacity-100")}
+      fill
+      sizes={CATEGORY_IMAGE_SIZES[variant]}
+      onLoad={() => setStatus("loaded")}
+      onError={() => setStatus("error")}
+      className={cn(
+        CATEGORY_IMAGE_CLASS[variant],
+        fadeIn && status !== "loaded" ? "opacity-0" : "opacity-100",
+      )}
     />
   );
 }
@@ -133,7 +117,6 @@ export function CategoryGrid({ categories }: { categories: StorefrontCategoryCar
             key={`${leadCategory.id}-${leadCategory.imagenPrincipal ?? "none"}`}
             src={leadCategory.imagenPrincipal}
             alt={leadCategory.name}
-            lazy={false}
             variant="featured"
           />
           <div
@@ -171,7 +154,6 @@ export function CategoryGrid({ categories }: { categories: StorefrontCategoryCar
                   key={`${category.id}-${category.imagenPrincipal ?? "none"}`}
                   src={category.imagenPrincipal}
                   alt={category.name}
-                  lazy
                   variant={isWide ? "wide" : "compact"}
                 />
                 <div

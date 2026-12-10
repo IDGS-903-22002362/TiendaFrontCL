@@ -199,11 +199,13 @@ export function ProductGrid({ products, offerPricing = {} }: ProductGridProps) {
 
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 md:gap-x-5 md:gap-y-8 xl:grid-cols-4 xl:gap-x-6 xl:gap-y-10">
-      {productsToRender.map((product) => (
+      {productsToRender.map((product, index) => (
         <ProductCard
           key={product.id}
           product={product}
           pricingOferta={mergedPricingOfertas[product.id]}
+          // Primera fila (4 columnas en escritorio): es lo primero que ve el usuario.
+          priority={index < 4}
         />
       ))}
     </div>

@@ -22,12 +22,19 @@ export type BannerActiveResponse = {
     }>;
 };
 
+// Lecturas públicas: en el navegador pasan por el proxy local (/api/*); en el servidor
+// (home renderizada con los banners ya incluidos) van directo al backend, porque una
+// URL relativa no existe fuera del navegador.
+function publicReadOptions() {
+    return { local: typeof window !== "undefined", skipAuthRecovery: true };
+}
+
 export const bannersAdminApi = {
     async getAll(): Promise<Banner[]> {
         const response = await apiFetch<BannerListResponse>(
             "/api/banners",
             { method: "GET", cache: "no-store" },
-            { local: true, skipAuthRecovery: true }   // ← local: true
+            publicReadOptions()
         );
         return response.data || [];
     },
@@ -81,7 +88,7 @@ export const bannersAdminApi = {
             const response = await apiFetch<BannerActiveResponse>(
                 "/api/banners/active",
                 { method: "GET", cache: "no-store" },
-                { local: true, skipAuthRecovery: true }
+                publicReadOptions()
             );
             return response.data || [];
         } catch (error) {

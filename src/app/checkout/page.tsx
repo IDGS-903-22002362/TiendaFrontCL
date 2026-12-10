@@ -618,6 +618,7 @@ function OrderSummaryPanel({
                     src={item.image}
                     alt=""
                     fill
+                    sizes="64px"
                     className="object-cover transition duration-300 group-hover:scale-105"
                   />
                 </Link>

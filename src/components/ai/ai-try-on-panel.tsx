@@ -380,6 +380,7 @@ export function AiTryOnPanel({
                   src={selectedProduct.images[0]}
                   alt={selectedProduct.name}
                   fill
+                  sizes="40px"
                   className="object-cover"
                 />
               </div>
