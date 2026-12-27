@@ -11,6 +11,7 @@ import {
     Newspaper,
     LogOut,
     Menu,
+    Trophy,
     User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ const navLinks = [
     { href: "/empleado-club/beneficios", label: "Beneficios", icon: Gift },
     { href: "/empleado-club/galerias", label: "Galerías", icon: GalleryThumbnails },
     { href: "/empleado-club/patrocinadores", label: "Patrocinadores", icon: Handshake },
+    { href: "/empleado-club/eventos", label: "Eventos", icon: Trophy },
 ];
 
 export default function EmpleadoClubLayout({
@@ -69,7 +71,8 @@ export default function EmpleadoClubLayout({
         <>
             {navLinks.map((link) => {
                 const Icon = link.icon;
-                const isActive = pathname === link.href;
+                const isActive =
+                    pathname === link.href || pathname.startsWith(`${link.href}/`);
                 return (
                     <Link
                         key={link.href}
